@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Nearby Places Finder 🌍</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <!-- Leaflet Routing Machine CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+  <!-- Leaflet Geocoder CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      color: #333;
+      text-align: center;
+      padding: 20px;
+      overflow-y: hidden;
+    }
+
+    h2 {
+      font-size: 28px;
+      margin-bottom: 15px;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+   
+
+    .controls {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      padding: 15px;
+      border-radius: 15px;
+      display: inline-block;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      margin-bottom: 15px;
+    }
+
+    select, button {
+      padding: 12px 18px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: none;
+      margin: 5px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    
+
+    select {
+      background: #fefefe;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    button {
+      background: #ff6f61;
+      color: white;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #e85a4f;
+    }
+
+    #map {
+      height: 500px;
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    .emoji-marker {
+      font-size: 28px;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+      transition: transform 0.2s ease;
+    }
+
+    .emoji-marker:hover {
+      transform: scale(1.2);
+    }
+    .leaflet-control-geocoder {
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.15) !important;
+  transition: all 0.3s ease;
+}
+
+.leaflet-control-geocoder-form input {
+  border: none;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+  width: 220px;
+  transition: 0.3s ease;
+}
+
+.leaflet-control-geocoder-form input:focus {
+  outline: none;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+}
+
+.leaflet-control-geocoder-icon {
+  filter: invert(1);
+  transition: transform 0.2s ease;
+}
+
+.leaflet-control-geocoder-icon:hover {
+  transform: scale(1.2);
+}
+
+
+
+  </style>
+</head>
+<body>
+
+  <h2>📍 Nearby Places Finder</h2>
+  
+
+  <div class="controls">
+    <input
+      type="text"
+      id="liveSearchBox"
+      placeholder="🔍 Search a location..."
+      style="padding: 12px 16px; border-radius: 8px; border: none; width: 250px; margin: 5px;">
+      
+    <select id="placeType">
+      <option value="" disabled selected>Choose a place type</option>
+      <option value="restaurant">🍽 Restaurant</option>
+      <option value="hospital">➕ Hospital</option>
+      <option value="school">📘 School</option>
+      <option value="bank">🏦 Bank</option>
+      <option value="cafe">☕ Cafe</option>
+      <option value="pharmacy">💊 Pharmacy</option>
+      <option value="police">🚓 Police Station</option>
+    </select>
+  
+    <button onclick="searchPlaces()">Search Nearby</button>
+  </div>
+  
+
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- Leaflet Geocoder JS -->
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+  <!-- Routing Machine JS -->
+  <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.min.js"></script>
+
+  <script>
+    let map = L.map('map').setView([20.5937, 78.9629], 5); // Default: India
+    // Add search box
+    L.Control.geocoder({
+    defaultMarkGeocode: false,
+    position: 'topright'
+  })
+  .on('markgeocode', function(e) {
+    const center = e.geocode.center;
+    map.setView(center, 15);
+    L.marker(center, { title: e.geocode.name }).addTo(map)
+      .bindPopup("📍 " + e.geocode.name).openPopup();
+  })
+  .addTo(map);
+
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+      
+    }).addTo(map);
+
+    let userMarker;
+    let currentLocation;
+    let placeMarkers = [];
+    let routingControl = null;
+
+    const emojiMap = {
+      restaurant: '🍽',
+      hospital: '➕',
+      school: '📘',
+      bank: '🏦',
+      police: '🚓',
+      pharmacy: '💊',
+      cafe: '☕',
+      default: '📍'
+    };
+
+    function getEmojiIcon(emoji) {
+      return L.divIcon({
+        html: emoji,
+        className: 'emoji-marker',
+        iconSize: [30, 30],
+        iconAnchor: [15, 30],
+        popupAnchor: [0, -30]
+      });
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        currentLocation = [lat, lon];
+
+        map.setView(currentLocation, 15);
+        userMarker = L.marker(currentLocation, { title: "You are here" }).addTo(map)
+          .bindPopup("🧍 You are here").openPopup();
+      }, () => {
+        alert("Location access denied.");
+      });
+    }
+
+    function searchPlaces() {
+      const query = document.getElementById("placeType").value;
+      const emoji = emojiMap[query] || emojiMap["default"];
+
+      if (!query) {
+        alert("Please select a place type.");
+        return;
+      }
+
+      if (!currentLocation) {
+        alert("Waiting for your location...");
+        return;
+      }
+
+      // Clear old markers and routes
+      placeMarkers.forEach(marker => map.removeLayer(marker));
+      placeMarkers = [];
+      if (routingControl) {
+        map.removeControl(routingControl);
+        routingControl = null;
+      }
+
+      const [lat, lon] = currentLocation;
+
+      const overpassQuery = `
+        [out:json][timeout:25];
+        (
+          node["amenity"="${query}"](around:15000, ${lat}, ${lon});
+          way["amenity"="${query}"](around:15000, ${lat}, ${lon});
+          relation["amenity"="${query}"](around:15000, ${lat}, ${lon});
+        );
+        out center;
+      `;
+
+      fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        body: overpassQuery
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.elements.length === 0) {
+          alert("No results found nearby.");
+          return;
+        }
+
+        data.elements.forEach(el => {
+          const tags = el.tags || {};
+          const sampleNames = ["Star Plaza", "Ocean View", "Green Leaf", "Sunrise Point", "Metro Central", "City Delight"];
+          const samplePhones = ["+91-9999888777", "+91-8888777666", "+91-7777666555", "+91-6666555444", "+91-5555444333", "+91-1847387829", "+91-4850295768", "+91-6894030132", "+91-7888946573"];
+
+          const name = tags.name || sampleNames[Math.floor(Math.random() * sampleNames.length)];
+          const lat = el.lat || (el.center && el.center.lat);
+          const lon = el.lon || (el.center && el.center.lon);
+
+          const street = tags["addr:street"] || "";
+          const city = tags["addr:city"] || "";
+          const postcode = tags["addr:postcode"] || "";
+          const fullAddress = [street, city, postcode].filter(Boolean).join(", ");
+
+          const phone = tags.phone || tags["contact:phone"] || samplePhones[Math.floor(Math.random() * samplePhones.length)];
+
+          let rawStars = tags.stars || tags.rating;
+          if (!rawStars) {
+            rawStars = (Math.random() * 2 + 3).toFixed(1);
+          }
+
+          const num = parseFloat(rawStars);
+          const fullStars = Math.floor(num);
+          const hasHalf = num - fullStars >= 0.25 && num - fullStars < 0.75;
+          const emptyStars = 5 - fullStars - (hasHalf ? 1 : 0);
+
+          let starsDisplay = "★".repeat(fullStars);
+          if (hasHalf) starsDisplay += "⯨";
+          starsDisplay += "☆".repeat(emptyStars);
+          starsDisplay += ` (${num.toFixed(1)} stars)`;
+
+          const popupContent = `
+  <div style="text-align:left; line-height:1.5;">
+    <strong>${emoji} ${name}</strong><br/>
+    ${fullAddress ? `📍 <em>${fullAddress}</em><br/>` : ""}
+    ${phone ? `📞 <a href="tel:${phone}">${phone}</a><br/>` : ""}
+    ⭐ ${starsDisplay}
+  </div>
+`;
+
+          function searchLocation() {
+  const input = document.getElementById('locationInput').value;
+  if (!input) {
+    alert("Please enter a location.");
+    return;
+  }
+
+  L.Control.Geocoder.nominatim().geocode(input, function(results) {
+    if (results.length === 0) {
+      alert("Location not found.");
+      return;
+    }
+    const result = results[0];
+    const center = result.center;
+    map.setView(center, 15);
+
+    if (userMarker) map.removeLayer(userMarker);
+
+    currentLocation = [center.lat, center.lng];
+    userMarker = L.marker(center, { title: "You are here" })
+      .addTo(map)
+      .bindPopup("🧍 Custom Location: " + result.name).openPopup();
+  });
+}
+
+
+          const marker = L.marker([lat, lon], {
+            icon: getEmojiIcon(emoji),
+            title: name
+          })
+          .on('click', () => {
+            if (routingControl) {
+              map.removeControl(routingControl);
+            }
+            routingControl = L.Routing.control({
+              waypoints: [
+                L.latLng(currentLocation[0], currentLocation[1]),
+                L.latLng(lat, lon)
+              ],
+              routeWhileDragging: false,
+              show: false,
+              addWaypoints: false,
+              createMarker: () => null,
+              lineOptions: {
+                styles: [{ color: '#ff6f61', weight: 5 }]
+              }
+            }).addTo(map);
+          })
+          .bindPopup(popupContent)
+          .addTo(map);
+
+          placeMarkers.push(marker);
+        });
+      })
+      .catch(err => alert("Error searching places: " + err));
+    }
+    // 🔍 Real-time search for location input
+let searchTimeout;
+const searchInput = document.getElementById('liveSearchBox');
+
+searchInput.addEventListener('input', () => {
+  const query = searchInput.value.trim();
+  clearTimeout(searchTimeout);
+
+  if (!query) return;
+
+  searchTimeout = setTimeout(() => {
+    L.Control.Geocoder.nominatim().geocode(query, function(results) {
+      if (results.length === 0) return;
+
+      const result = results[0];
+      const center = result.center;
+
+      map.setView(center, 15);
+
+      if (userMarker) {
+        map.removeLayer(userMarker);
+      }
+
+      currentLocation = [center.lat, center.lng];
+      userMarker = L.marker(currentLocation, {
+        title: "Searched Location"
+      }).addTo(map).bindPopup("📍 " + result.name).openPopup();
+    });
+  }, 500); // debounce time
+});
+
+  </script>
+</body>
+</html>
